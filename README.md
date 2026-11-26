@@ -1,6 +1,6 @@
 # grok-skills-cn
 
-一套面向中文工作流与跨境日常场景的开源 AI Agent Skills 集合（共 12 个可复用技能），遵循标准的 `SKILL.md`（YAML frontmatter + Markdown 指令正文）格式，适用于 **Claude Agent Skills**、**Cursor** 及其他支持技能加载的 AI 编程/效率助手。
+一套面向中文工作流与跨境日常场景的开源 AI Agent Skills 集合（共 13 个可复用技能），遵循标准的 `SKILL.md`（YAML frontmatter + Markdown 指令正文）格式，适用于 **Claude Agent Skills**、**Cursor** 及其他支持技能加载的 AI 编程/效率助手。
 
 ---
 
@@ -21,6 +21,8 @@
 ### 3. 创意软件工作流（Creative Apps）
 - [`apple-creator-studio-guide`](skills/apple-creator-studio-guide/SKILL.md)：Apple 创作坊（Apple Creator Studio）全套 App 指南——涵盖 Final Cut Pro、Logic Pro、Pixelmator Pro、Motion、Compressor、MainStage、Keynote、Pages、Numbers 与无边记的操作、AI 功能及 AppleScript/命令行自动化参考。
 - [`blender-guide`](skills/blender-guide/SKILL.md)：Blender 使用指南——界面与导航、快捷键、建模与修改器、Principled BSDF 材质、灯光与相机、EEVEE/Cycles 选择、动画输出、命令行无头渲染与 bpy 要点，以及摄影镜头和 AI 短片用法（含 5.3 Gaussian Splat）。
+
+- [`claude-codex-quota-check`](skills/claude-codex-quota-check/SKILL.md)：Claude（Pro/Max）与 Codex（ChatGPT Plus/Pro）订阅额度实时查询——通过官方 CLI 读取 5 小时与每周用量百分比及重置时间，不接触任何登录凭据，附 quota_check.py 脚本。
 
 ### 4. 审美与设计评审（Aesthetics）
 - [`aesthetics-guide`](skills/aesthetics-guide/SKILL.md)：通用审美与设计评审规范——先过意图、层级、对比、克制、秩序与廉价信号自查，再按 PPT/平面、社媒封面、摄影调色、穿搭、室内、产品与文案领域执行。
