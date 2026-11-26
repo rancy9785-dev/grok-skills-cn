@@ -1,6 +1,6 @@
 # grok-skills-cn
 
-一套面向中文工作流与跨境日常场景的开源 AI Agent Skills 集合（共 11 个可复用技能），遵循标准的 `SKILL.md`（YAML frontmatter + Markdown 指令正文）格式，适用于 **Claude Agent Skills**、**Cursor** 及其他支持技能加载的 AI 编程/效率助手。
+一套面向中文工作流与跨境日常场景的开源 AI Agent Skills 集合（共 12 个可复用技能），遵循标准的 `SKILL.md`（YAML frontmatter + Markdown 指令正文）格式，适用于 **Claude Agent Skills**、**Cursor** 及其他支持技能加载的 AI 编程/效率助手。
 
 ---
 
@@ -20,6 +20,7 @@
 
 ### 3. 创意软件工作流（Creative Apps）
 - [`apple-creator-studio-guide`](skills/apple-creator-studio-guide/SKILL.md)：Apple 创作坊（Apple Creator Studio）全套 App 指南——涵盖 Final Cut Pro、Logic Pro、Pixelmator Pro、Motion、Compressor、MainStage、Keynote、Pages、Numbers 与无边记的操作、AI 功能及 AppleScript/命令行自动化参考。
+- [`blender-guide`](skills/blender-guide/SKILL.md)：Blender 使用指南——界面与导航、快捷键、建模与修改器、Principled BSDF 材质、灯光与相机、EEVEE/Cycles 选择、动画输出、命令行无头渲染与 bpy 要点，以及摄影镜头和 AI 短片用法（含 5.3 Gaussian Splat）。
 
 ### 4. 审美与设计评审（Aesthetics）
 - [`aesthetics-guide`](skills/aesthetics-guide/SKILL.md)：通用审美与设计评审规范——先过意图、层级、对比、克制、秩序与廉价信号自查，再按 PPT/平面、社媒封面、摄影调色、穿搭、室内、产品与文案领域执行。
@@ -42,7 +43,7 @@
    - 将需要的 `skills/<slug>/SKILL.md` 放入工作区技能/规则目录，或在对话中直接引用对应 `SKILL.md` 文件；请保留顶部的 YAML frontmatter 以便助手按 `description` 自动匹配触发条件。
 3. **协同使用建议**：
    - 买中国新品用 `cn-ecommerce-buying` + `price-history-verification`；买闲鱼二手用 `xianyu-shopping`；需要寄往马来西亚时衔接 `china-my-consolidation`，并与 `sea-ecommerce-my` 算出的本地实付价对比。
-   - 做 AI 短片时先用 `ai-short-film-storyboarding` 定剧情与分镜表，再用 `video-prompt-writing` 拆写单条提示词。
+   - 做 AI 短片时先用 `ai-short-film-storyboarding` 定剧情与分镜表，再用 `video-prompt-writing` 拆写单条提示词；需要三维镜头、相机运动或把渲染通道交给 AI 时衔接 `blender-guide`。
 
 ---
 
@@ -63,6 +64,7 @@
 - 社区讨论与消费决策：[V2EX 水军识别](https://www.v2ex.com/t/1084813)、[少数派《从现在起，成为网购高手》](https://sspai.com/post/92952)
 - 马来西亚电商与集运：[RinggitWiser Shopee](https://ringgitwiser.com/vouchers/shopee/)、[RinggitWiser Lazada](https://ringgitwiser.com/vouchers/lazada/)、[Reddit r/malaysia 讨论](https://www.reddit.com/r/malaysia/comments/1j1m8vz/new_shopee_vouchers_overhaul_it_got_worse/)、[LazMall 防骗讨论](https://www.reddit.com/r/malaysia/comments/1hcdgv8/scammer_with_lazmall_status/)、[Lowyat Forum](https://forum.lowyat.net/topic/5395575/+0&)、[省钱志中马集运指南](https://shengqianzhi.com/taobao-pinduoduo-shipping-malaysia/)、[Wise 淘宝寄马来西亚说明](https://wise.com/zh-cn/blog/taobao-shipping-malaysia)、[BuyMall 计费参考](https://www.buymall.com.my/cn/site/helpcenter/ship-fee.html)
 - Apple 官方支持与手册：[Apple Creator Studio 总览](https://www.apple.com/apple-creator-studio/)、[支持文档 125029](https://support.apple.com/125029)、[学生订阅 126312](https://support.apple.com/126312)
+- Blender 官方手册与发行说明：[用户手册](https://docs.blender.org/manual/en/latest/)、[Python API](https://docs.blender.org/api/current/index.html)、[5.3 发行说明](https://www.blender.org/download/releases/5-3/)
 
 ---
 
