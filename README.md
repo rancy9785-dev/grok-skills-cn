@@ -1,6 +1,6 @@
 # grok-skills-cn
 
-一套面向中文工作流与跨境日常场景的开源 AI Agent Skills 集合（共 13 个可复用技能），遵循标准的 `SKILL.md`（YAML frontmatter + Markdown 指令正文）格式，适用于 **Claude Agent Skills**、**Cursor** 及其他支持技能加载的 AI 编程/效率助手。
+一套面向中文工作流与跨境日常场景的开源 AI Agent Skills 集合（共 14 个可复用技能），遵循标准的 `SKILL.md`（YAML frontmatter + Markdown 指令正文）格式，适用于 **Claude Agent Skills**、**Cursor** 及其他支持技能加载的 AI 编程/效率助手。
 
 ---
 
@@ -16,6 +16,7 @@
 ### 2. AI 视频与生图（AI Video / Images）
 - [`video-prompt-writing`](skills/video-prompt-writing/SKILL.md)：AI 视频提示词写作规范——覆盖 Google Veo、可灵 Kling 4.0、即梦 Seedance 2.5、Runway Gen-4/4.5、海螺 MiniMax 等文生/图生视频单镜头公式与多镜头时间轴写法。
 - [`ai-short-film-storyboarding`](skills/ai-short-film-storyboarding/SKILL.md)：15–60 秒 AI 短片与微短剧剧情及分镜编排——四节拍结构、分镜表字段、一次生成 vs 分条剪辑、角色一致性控制与模型选型。
+- [`drone-cinematography`](skills/drone-cinematography/SKILL.md)：无人机电影运镜指南——Mode 2 打杆组合、Cine/EXP/云台流畅设置、智能飞行模式、D-Log M 与 180° 快门，以及把运镜写进 AI 短片提示词与分镜、在 Blender 里复现航拍镜头（含马来西亚 CAAM 与中国法规要点）。
 - [`gpt-image-prompt-writing`](skills/gpt-image-prompt-writing/SKILL.md)：OpenAI 生图提示词（ChatGPT Images / gpt-image API）指南——写实与风格化结构公式、画面精确文字、多轮局部编辑、人物一致约束与 API 参数要点。
 
 ### 3. 创意软件工作流（Creative Apps）
@@ -45,7 +46,7 @@
    - 将需要的 `skills/<slug>/SKILL.md` 放入工作区技能/规则目录，或在对话中直接引用对应 `SKILL.md` 文件；请保留顶部的 YAML frontmatter 以便助手按 `description` 自动匹配触发条件。
 3. **协同使用建议**：
    - 买中国新品用 `cn-ecommerce-buying` + `price-history-verification`；买闲鱼二手用 `xianyu-shopping`；需要寄往马来西亚时衔接 `china-my-consolidation`，并与 `sea-ecommerce-my` 算出的本地实付价对比。
-   - 做 AI 短片时先用 `ai-short-film-storyboarding` 定剧情与分镜表，再用 `video-prompt-writing` 拆写单条提示词；需要三维镜头、相机运动或把渲染通道交给 AI 时衔接 `blender-guide`。
+   - 做 AI 短片时先用 `ai-short-film-storyboarding` 定剧情与分镜表，再用 `video-prompt-writing` 拆写单条提示词；需要航拍运镜或把镜头写进提示词/分镜时查 `drone-cinematography`；需要三维镜头、相机运动或把渲染通道交给 AI 时衔接 `blender-guide`。
 
 ---
 
