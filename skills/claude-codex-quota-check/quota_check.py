@@ -13,14 +13,20 @@ Never reads Keychain, ~/.codex/auth.json, or any tokens.
 """
 from __future__ import annotations
 
+import fcntl
 import json
 import os
+import pty
 import re
+import select
+import signal
 import shutil
+import struct
 import subprocess
 import sys
+import termios
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -67,40 +73,47 @@ _MONTHS = {
 
 
 def parse_claude_reset(raw):
-    """Parse '/usage' reset text like 'Nov 26 at 6:10am (Asia/Kuala_Lumpur)'."""
+    """Parse /usage reset text: 'Dec 9 at 8am (Asia/Kuala_Lumpur)', 'Nov 26 at 6:10am (...)'
+    or a time-only form like '9:10pm (Asia/Kuala_Lumpur)' (next occurrence)."""
     if not raw:
         return None
+    raw = raw.strip()
+    tzm = re.search(r"\(([^)]+)\)", raw)
+    tzname = tzm.group(1) if tzm else None
+    try:
+        tz = ZoneInfo(tzname) if tzname else TZ
+    except Exception:
+        tz = TZ
     m = re.search(
-        r"(?P<mon>[A-Za-z]{3,9})\s+(?P<day>\d{1,2})\s+at\s+"
-        r"(?P<hour>\d{1,2})(?::(?P<minute>\d{2}))?\s*(?P<ampm>am|pm)?"
-        r"(?:\s*\((?P<tz>[^)]+)\))?",
+        r"(?:(?P<mon>[A-Za-z]{3,9})\.?\s+(?P<day>\d{1,2})(?:,?\s+at)?\s+)?"
+        r"(?P<hour>\d{1,2})(?::(?P<minute>\d{2}))?\s*(?P<ampm>am|pm)\b",
         raw,
         re.I,
     )
     if not m:
         return None
-    mon = _MONTHS.get(m.group("mon").lower())
-    if not mon:
-        return None
     hour = int(m.group("hour"))
     minute = int(m.group("minute") or 0)
-    ampm = (m.group("ampm") or "").lower()
+    ampm = m.group("ampm").lower()
     if ampm == "pm" and hour < 12:
         hour += 12
     elif ampm == "am" and hour == 12:
         hour = 0
-    tzname = m.group("tz") or "Asia/Kuala_Lumpur"
-    try:
-        tz = ZoneInfo(tzname)
-    except Exception:
-        tz = TZ
     now = datetime.now(tz)
     try:
-        dt = datetime(now.year, mon, int(m.group("day")), hour, minute, tzinfo=tz)
+        if m.group("mon"):
+            mon = _MONTHS.get(m.group("mon").lower())
+            if not mon:
+                return None
+            dt = datetime(now.year, mon, int(m.group("day")), hour, minute, tzinfo=tz)
+            if (now - dt).total_seconds() > 86400:
+                dt = datetime(now.year + 1, mon, int(m.group("day")), hour, minute, tzinfo=tz)
+        else:
+            dt = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+            if dt <= now:
+                dt = dt + timedelta(days=1)
     except ValueError:
         return None
-    if (now - dt).total_seconds() > 86400:
-        dt = datetime(now.year + 1, mon, int(m.group("day")), hour, minute, tzinfo=tz)
     return local_ts(dt.isoformat())
 
 
@@ -135,7 +148,285 @@ def parse_claude_usage_prose(text: str) -> list[dict]:
     return windows
 
 
+class _Screen:
+    """Tiny terminal emulator: enough of VT100 to read Claude Code's Ink TUI as text."""
+
+    _CSI = re.compile(r"[0-9;?<>=]*[ -/]*[@-~]")
+    _OSC = re.compile(r"\x1b\][^\x07\x1b]*(\x07|\x1b\\)")
+
+    def __init__(self, rows=50, cols=140):
+        self.rows, self.cols = rows, cols
+        self.g = [[" "] * cols for _ in range(rows)]
+        self.r = self.c = 0
+
+    def _nl(self):
+        if self.r < self.rows - 1:
+            self.r += 1
+        else:
+            self.g.pop(0)
+            self.g.append([" "] * self.cols)
+
+    def feed(self, text):
+        i, n = 0, len(text)
+        while i < n:
+            ch = text[i]
+            if ch == "\x1b":
+                nxt = text[i + 1] if i + 1 < n else ""
+                if nxt == "[":
+                    m = self._CSI.match(text, i + 2)
+                    if not m:
+                        i += 2
+                        continue
+                    seq = m.group(0)
+                    i = m.end()
+                    self._csi(seq)
+                    continue
+                if nxt == "]":
+                    m = self._OSC.match(text, i)
+                    i = m.end() if m else i + 2
+                    continue
+                i += 2
+                continue
+            if ch == "\r":
+                self.c = 0
+            elif ch == "\n":
+                self._nl()
+            elif ch == "\b":
+                self.c = max(0, self.c - 1)
+            elif ch == "\t":
+                self.c = min(self.cols - 1, (self.c // 8 + 1) * 8)
+            elif ord(ch) >= 32:
+                if self.c >= self.cols:
+                    self.c = 0
+                    self._nl()
+                self.g[self.r][self.c] = ch
+                self.c += 1
+            i += 1
+
+    def _csi(self, seq):
+        fin = seq[-1]
+        par = seq[:-1]
+        if par[:1] in "?<>=" and par:
+            return  # private modes (cursor visibility, kitty keyboard, ...)
+        nums = [int(x) if x.isdigit() else 0 for x in par.split(";")] if par else []
+
+        def a(k, d=1):
+            return nums[k] if len(nums) > k and nums[k] else d
+
+        if fin in "Hf":
+            self.r, self.c = min(a(0) - 1, self.rows - 1), min(a(1) - 1, self.cols - 1)
+        elif fin == "A":
+            self.r = max(0, self.r - a(0))
+        elif fin == "B":
+            self.r = min(self.rows - 1, self.r + a(0))
+        elif fin == "C":
+            self.c = min(self.cols - 1, self.c + a(0))
+        elif fin == "D":
+            self.c = max(0, self.c - a(0))
+        elif fin == "G":
+            self.c = min(a(0) - 1, self.cols - 1)
+        elif fin == "d":
+            self.r = min(a(0) - 1, self.rows - 1)
+        elif fin == "K":
+            m0 = nums[0] if nums else 0
+            if m0 == 0:
+                self.g[self.r][self.c:] = [" "] * (self.cols - self.c)
+            elif m0 == 1:
+                self.g[self.r][: self.c + 1] = [" "] * (self.c + 1)
+            else:
+                self.g[self.r] = [" "] * self.cols
+        elif fin == "J":
+            m0 = nums[0] if nums else 0
+            if m0 in (2, 3):
+                self.g = [[" "] * self.cols for _ in range(self.rows)]
+            elif m0 == 0:
+                self.g[self.r][self.c:] = [" "] * (self.cols - self.c)
+                for rr in range(self.r + 1, self.rows):
+                    self.g[rr] = [" "] * self.cols
+        elif fin == "X":
+            k = a(0)
+            self.g[self.r][self.c:self.c + k] = [" "] * min(k, self.cols - self.c)
+
+    def text(self):
+        return "\n".join("".join(r).rstrip() for r in self.g).rstrip()
+
+
+def parse_claude_usage_screen(text: str) -> list[dict]:
+    """Parse the interactive /usage 'Usage' tab:
+        Current session
+        ███████   46% used
+        Resets 9:10pm (Asia/Kuala_Lumpur)
+    Same for 'Current week (all models)' and scoped weekly lines."""
+    lines = (text or "").splitlines()
+    windows = []
+    for idx, line in enumerate(lines):
+        h = re.match(r"^\s*(Current session|Current week(?: \([^)]+\))?)\s*$", line, re.I)
+        if not h:
+            continue
+        used, raw_reset = None, None
+        for nxt in lines[idx + 1: idx + 5]:
+            if re.match(r"^\s*Current (session|week)", nxt, re.I):
+                break
+            mu = re.search(r"(\d+(?:\.\d+)?)\s*%\s*used", nxt, re.I)
+            if mu and used is None:
+                used = float(mu.group(1))
+            mr = re.match(r"^\s*Resets?\s+(.+?)\s*$", nxt, re.I)
+            if mr and raw_reset is None:
+                raw_reset = mr.group(1)
+        if used is None:
+            continue
+        windows.append(
+            {
+                "label": h.group(1).strip(),
+                "used_percent": used,
+                "resets_at": parse_claude_reset(raw_reset),
+                "resets_raw": raw_reset,
+            }
+        )
+    return windows
+
+
+def _claude_pty_cwd() -> str:
+    """Dedicated empty folder so interactive sessions never land in a real project."""
+    d = os.environ.get("QUOTA_CLAUDE_CWD") or str(Path.home() / ".cache" / "quota-check")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def read_claude_pty(total_timeout=45.0):
+    """Open interactive `claude` in a pseudo-terminal, run the local /usage command, parse the
+    plan bars off the screen, then exit. Sends no model prompt. Always kills its process group."""
+    claude = shutil.which("claude")
+    if not claude:
+        return {"ok": False, "error": "claude CLI not on PATH"}
+    cwd = _claude_pty_cwd()
+    env = dict(os.environ, TERM="xterm-256color", DISABLE_AUTOUPDATER="1")
+    deadline = time.time() + total_timeout
+    try:
+        pid, fd = pty.fork()
+    except Exception as e:
+        return {"ok": False, "error": f"pty fork failed: {e}"}
+    if pid == 0:  # child: own session/process group via forkpty
+        try:
+            os.chdir(cwd)
+            os.execve(claude, [claude], env)
+        finally:
+            os._exit(127)
+    scr = _Screen(50, 140)
+    state = {"alive": True}
+
+    def pump(t):
+        end = min(time.time() + t, deadline)
+        while time.time() < end and state["alive"]:
+            r, _, _ = select.select([fd], [], [], 0.2)
+            if r:
+                try:
+                    d = os.read(fd, 65536)
+                except OSError:
+                    state["alive"] = False
+                    return
+                if not d:
+                    state["alive"] = False
+                    return
+                scr.feed(d.decode("utf8", "replace"))
+
+    def send(b):
+        if state["alive"]:
+            try:
+                os.write(fd, b)
+            except OSError:
+                state["alive"] = False
+
+    result = {"ok": False, "error": "interactive /usage did not show plan bars"}
+    try:
+        fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", 50, 140, 0, 0))
+        # 1. wait for the prompt (accept the one-time folder-trust dialog for our own empty folder)
+        ready = False
+        trusted = False
+        while time.time() < deadline and state["alive"] and not ready:
+            pump(0.5)
+            t = scr.text()
+            if "trust this folder" in t and not trusted:
+                sel = next((l for l in t.splitlines() if "❯" in l), "")
+                if "Yes, I trust" in sel:
+                    send(b"\r")
+                    trusted = True
+                else:
+                    send(b"\x1b[B")
+                    pump(0.4)
+            elif re.search(r"^\s*❯", t, re.M) and "trust this folder" not in t and "Claude Code v" in t:
+                ready = True
+        if not ready:
+            result["error"] = "claude did not reach its prompt"
+            return result
+        pump(0.5)
+        # 2. run /usage (local command; no model call)
+        send(b"/usage")
+        pump(1.0)
+        send(b"\r")
+        windows = []
+        while time.time() < deadline and state["alive"]:
+            pump(0.7)
+            windows = parse_claude_usage_screen(scr.text())
+            if any(w["label"].lower().startswith("current week") for w in windows) and \
+               any(w["label"].lower() == "current session" for w in windows):
+                pump(0.5)
+                windows = parse_claude_usage_screen(scr.text())
+                break
+        screen = scr.text()
+        if windows:
+            result = {
+                "ok": True,
+                "exit_code": 0,
+                "windows": windows,
+                "raw_text": screen,
+                "stale_note": None,
+                "error": None,
+            }
+            if re.search(r"last-known usage|could not refresh", screen, re.I):
+                result["stale_note"] = "CLI reported last-known data"
+        else:
+            result["raw_text"] = screen[-1500:]
+        send(b"\x1b")
+        pump(0.4)
+        send(b"/exit\r")
+        pump(1.0)
+        return result
+    except Exception as e:  # never let the helper crash the feed
+        return {"ok": False, "error": f"pty error: {e}"}
+    finally:
+        for sig in (signal.SIGTERM, signal.SIGKILL):
+            try:
+                os.killpg(pid, sig)  # pid is our own session leader (forkpty)
+            except Exception:
+                pass
+            if sig == signal.SIGTERM:
+                time.sleep(0.4)
+        try:
+            os.close(fd)
+        except Exception:
+            pass
+        try:
+            os.waitpid(pid, 0)
+        except Exception:
+            pass
+
+
 def read_claude_live():
+    """Interactive /usage (pty) first - Claude Code >= 2.1.326 no longer prints plan bars with
+    `claude -p "/usage"`. Fall back to the old `-p` text for older CLIs."""
+    via_pty = read_claude_pty()
+    if via_pty.get("ok") and via_pty.get("windows"):
+        via_pty["method"] = 'interactive claude /usage (pty)'
+        return via_pty
+    legacy = _read_claude_print()
+    if legacy.get("windows"):
+        return legacy
+    legacy["pty_error"] = via_pty.get("error")
+    return legacy
+
+
+def _read_claude_print():
     claude = shutil.which("claude")
     if not claude:
         return {"ok": False, "error": "claude CLI not on PATH"}
@@ -388,7 +679,7 @@ def build_report():
     claude_live = read_claude_live()
     claude_cache = read_claude_cache()
     if claude_live.get("ok") and claude_live.get("windows") and not claude_live.get("stale_note"):
-        claude = {"source": "live", "method": 'claude -p "/usage"', **{k: claude_live[k] for k in ("windows", "raw_text") if k in claude_live}}
+        claude = {"source": "live", "method": claude_live.get("method") or 'claude -p "/usage"', **{k: claude_live[k] for k in ("windows", "raw_text") if k in claude_live}}
     elif claude_live.get("ok") and claude_live.get("windows") and claude_live.get("stale_note"):
         claude = {
             "source": "stale",
