@@ -1,6 +1,6 @@
 # grok-skills-cn
 
-一套面向中文工作流与跨境日常场景的开源 AI Agent Skills 集合（共 15 个可复用技能），遵循标准的 `SKILL.md`（YAML frontmatter + Markdown 指令正文）格式，适用于 **Claude Agent Skills**、**Cursor** 及其他支持技能加载的 AI 编程/效率助手。
+一套面向中文工作流与跨境日常场景的开源 AI Agent Skills 集合（共 16 个可复用技能），遵循标准的 `SKILL.md`（YAML frontmatter + Markdown 指令正文）格式，适用于 **Claude Agent Skills**、**Cursor** 及其他支持技能加载的 AI 编程/效率助手。
 
 ---
 
@@ -23,6 +23,7 @@
 ### 3. 创意软件工作流（Creative Apps）
 - [`apple-creator-studio-guide`](skills/apple-creator-studio-guide/SKILL.md)：Apple 创作坊（Apple Creator Studio）全套 App 指南——涵盖 Final Cut Pro、Logic Pro、Pixelmator Pro、Motion、Compressor、MainStage、Keynote、Pages、Numbers 与无边记的操作、AI 功能及 AppleScript/命令行自动化参考。
 - [`blender-guide`](skills/blender-guide/SKILL.md)：Blender 使用指南——界面与导航、快捷键、建模与修改器、Principled BSDF 材质、灯光与相机、EEVEE/Cycles 选择、动画输出、命令行无头渲染与 bpy 要点，以及摄影镜头和 AI 短片用法（含 5.3 Gaussian Splat）。
+- [`skill-228bdd9f`](skills/skill-228bdd9f/SKILL.md)：学习视频剪辑与剪映实操——剪辑思维与节奏、Mac 版剪映专业版六步出片流程、快捷键与导出参数、字幕/配乐/音效/调色规范、新手四阶段练习，以及用剪映 MCP 生成和修改草稿后再人工精修。
 
 - [`claude-codex-quota-check`](skills/claude-codex-quota-check/SKILL.md)：Claude（Pro/Max）与 Codex（ChatGPT Plus/Pro）订阅额度实时查询——通过官方 CLI 读取 5 小时与每周用量百分比及重置时间，不接触任何登录凭据，附 quota_check.py 脚本。
 
