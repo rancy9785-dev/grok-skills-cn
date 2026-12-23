@@ -1,6 +1,6 @@
 # grok-skills-cn
 
-一套面向中文工作流与跨境日常场景的开源 AI Agent Skills 集合（共 16 个可复用技能），遵循标准的 `SKILL.md`（YAML frontmatter + Markdown 指令正文）格式，适用于 **Claude Agent Skills**、**Cursor** 及其他支持技能加载的 AI 编程/效率助手。
+一套面向中文工作流与跨境日常场景的开源 AI Agent Skills 集合（共 17 个可复用技能），遵循标准的 `SKILL.md`（YAML frontmatter + Markdown 指令正文）格式，适用于 **Claude Agent Skills**、**Cursor** 及其他支持技能加载的 AI 编程/效率助手。
 
 ---
 
@@ -26,6 +26,8 @@
 - [`skill-228bdd9f`](skills/skill-228bdd9f/SKILL.md)：学习视频剪辑与剪映实操——剪辑思维与节奏、Mac 版剪映专业版六步出片流程、快捷键与导出参数、字幕/配乐/音效/调色规范、新手四阶段练习，以及用剪映 MCP 生成和修改草稿后再人工精修。
 
 - [`claude-codex-quota-check`](skills/claude-codex-quota-check/SKILL.md)：Claude（Pro/Max）与 Codex（ChatGPT Plus/Pro）订阅额度实时查询——通过官方 CLI 读取 5 小时与每周用量百分比及重置时间，不接触任何登录凭据，附 quota_check.py 脚本。
+
+- [`skill-41063d86`](skills/skill-41063d86/SKILL.md)：三模型圆桌互撕与决策压测——让 Grok、GPT、Claude 对同一问题盲答亮牌、点名拆台并强制收敛，默认三轮、多数决落锤，顶部交付决策结果卡；支持 Mac 本地三官方 CLI、API Key、本地圆桌引擎与单模型模拟兜底，消耗额度前须经用户确认。
 
 ### 4. 审美与设计评审（Aesthetics）
 - [`aesthetics-guide`](skills/aesthetics-guide/SKILL.md)：通用审美与设计评审规范——先过意图、层级、对比、克制、秩序与廉价信号自查，再按 PPT/平面、社媒封面、摄影调色、穿搭、室内、产品与文案领域执行。
